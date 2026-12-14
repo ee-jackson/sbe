@@ -11,6 +11,7 @@ library("tidyverse")
 library("here")
 library("janitor")
 library("zen4R")
+library("readxl")
 library("WorldFlora")
 
 
@@ -18,7 +19,7 @@ library("WorldFlora")
 
 # download SBE data from Zenodo (if it doesn't already exist)
 data_dir <- here::here("data", "raw")
-sbe_file <- file.path(data_dir, "SBE_compiled_data_2002-2024.csv")
+sbe_file <- file.path(data_dir, "SBE_compiled_data_2002-2024.xlsx")
 
 if (!file.exists(sbe_file)) {
 	dir.create(
@@ -28,14 +29,17 @@ if (!file.exists(sbe_file)) {
 	)
 
 	zen4R::download_zenodo(
-		doi = "https://doi.org/10.5281/zenodo.10815814",
+		doi = "https://doi.org/10.5281/zenodo.17567533",
 		path = data_dir
 	)
 }
 
 data_sbe <-
-	read_csv(
-		sbe_file
+	readxl::read_excel(
+		sbe_file,
+		sheet = 4,
+		skip = 10,
+		na = c("", " ", "NA")
 	) |>
 	clean_names() |>
 	rename(
@@ -69,8 +73,8 @@ data_sbe <-
 		)
 	) |>
 	mutate(
-		planting_date = dmy(planting_date),
-		survey_date = dmy(survey_date),
+		planting_date = as.Date(planting_date),
+		survey_date = as.Date(survey_date),
 		census_id = as.factor(paste(data_origin, sample, sep = "_")),
 		plant_id = paste(plot, line, position, old_new, sep = "_"),
 		survival = case_when(
